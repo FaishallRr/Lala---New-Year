@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Untuk Lala</title>
+    <meta
+      name="claude:search"
+      content="Animasi kembang api raksasa di atas kota tepi sungai pada malam hari, dibuat sebagai hadiah untuk Lala. Menyala otomatis, lalu muncul hati dan pesan sayang."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #03040c;
+        overflow: hidden;
+        color: #ffe9f2;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+      }
+      canvas {
+        display: block;
+        position: fixed;
+        inset: 0;
+      }
+      #ui {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 16px 12px calc(20px + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        color: #ffe9f2;
+        background: #1b0f2bcc;
+        border: 1px solid #ff79b0;
+        padding: 12px 18px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid #ffd27a;
+      }
+      #msg {
+        position: fixed;
+        left: 16px;
+        right: 16px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        margin: 0;
+        font:
+          13px/1.7 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        color: #cfe3d6;
+        white-space: pre-wrap;
+        text-shadow: 0 1px 4px #000;
+        background: rgba(2, 3, 10, 0.55);
+        padding: 8px 10px;
+        border-radius: 6px;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <pre id="msg"></pre>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      const R = new THREE.WebGLRenderer({ antialias: false });
+      document.body.prepend(R.domElement);
+      const scene = new THREE.Scene(),
+        cam = new THREE.PerspectiveCamera(60, 1, 1, 4000);
+      scene.background = new THREE.Color(0x03040c);
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const U = { flash: { value: new THREE.Color(0) } };
+      {
+        const g = new THREE.SphereGeometry(2500, 32, 16),
+          s = new THREE.Mesh(
+            g,
+            new THREE.ShaderMaterial({
+              uniforms: U,
+              side: THREE.BackSide,
+              depthWrite: false,
+              vertexShader: `varying float y;void main(){y=position.y/2500.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+              fragmentShader: `uniform vec3 flash;varying float y;void main(){float k=exp(-max(y,0.)*7.);gl_FragColor=vec4(vec3(.014,.012,.048)+vec3(.19,.075,.11)*k+flash*(.04+.12*k),1.);}`,
+            }),
+          );
+        scene.add(s);
+      }
+
+      /* kota: gedung dengan jendela prosedural */
+      const bMat = new THREE.ShaderMaterial({
+        uniforms: U,
+        vertexShader: `
+varying vec3 w,n;varying float s,hh;
+void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);w=p.xyz;n=normal;hh=instanceMatrix[1].y;s=instanceMatrix[3].x*.013+instanceMatrix[3].z*.031;gl_Position=projectionMatrix*viewMatrix*p;}`,
+        fragmentShader: `
+uniform vec3 flash;varying vec3 w,n;varying float s,hh;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+ vec3 c=vec3(.035,.05,.12)+vec3(.03,.04,.08)*abs(n.x);
+ if(n.y<.5){vec2 g=vec2(abs(n.x)>.5?w.z:w.x,w.y)/vec2(5.,6.);vec2 f=fract(g);
+  if(f.x>.2&&f.x<.8&&f.y>.25&&f.y<.75&&h(floor(g)+s)>.43)
+   c=mix(vec3(1.,.72,.35),vec3(.55,.8,1.),step(.75,h(floor(g).yx+s)))*(.45+.5*h(floor(g)*1.7));
+ } else c=vec3(.08,.1,.2);
+ if(n.y<.5&&hh>65.&&hh-w.y<2.2)c=h(vec2(s,1.))>.5?vec3(.35,.8,1.):vec3(1.,.62,.35);
+ c+=flash*(.07+w.y*.0015)*(.5+abs(n.z));
+ c=mix(c,vec3(.075,.055,.09)+flash*.12,smoothstep(150.,1100.,-w.z));
+ gl_FragColor=vec4(c,1.);}`,
+      });
+      const box = new THREE.BoxGeometry(1, 1, 1);
+      box.translate(0, 0.5, 0);
+      const city = new THREE.InstancedMesh(box, bMat, 2200),
+        m = new THREE.Object3D();
+      let i = 0;
+      for (let z = -900; z <= 100; z += 34)
+        for (let x = -960; x <= 960; x += 34) {
+          if (i >= 2200 || Math.abs(x) < 18 || Math.random() < 0.08) continue;
+          const tall = Math.random() < 0.05;
+          m.position.set(x + rnd(-4, 4), 0, z + rnd(-4, 4));
+          m.scale.set(
+            rnd(14, 25),
+            (tall ? rnd(70, 125) : rnd(10, 48)) * (z > -40 ? 0.6 : 1),
+            rnd(14, 25),
+          );
+          m.updateMatrix();
+          city.setMatrixAt(i++, m.matrix);
+          if (tall && i < 2200) {
+            m.position.y = m.scale.y;
+            m.scale.set(m.scale.x * 0.6, m.scale.y * 0.22, m.scale.z * 0.6);
+            m.updateMatrix();
+            city.setMatrixAt(i++, m.matrix);
+          }
+        }
+      city.count = i;
+      city.frustumCulled = false;
+      scene.add(city);
+
+      /* titik cahaya */
+      const dc = document.createElement("canvas");
+      dc.width = dc.height = 64;
+      const dx = dc.getContext("2d"),
+        gr = dx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, "#fff");
+      gr.addColorStop(0.35, "rgba(255,255,255,.8)");
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      dx.fillStyle = gr;
+      dx.fillRect(0, 0, 64, 64);
+      const dot = new THREE.CanvasTexture(dc);
+      const lamp = points(160, 7);
+      for (let i = 0; i < 160; i++) put0(lamp, i, -960 + i * 12, 3, 108);
+      function put0(o, i, x, y, z) {
+        o.p.set([x, y, z], i * 3);
+        o.c.set([1, 0.66, 0.3], i * 3);
+      }
+      function put1(o, i, x, y, z, r, g, b) {
+        o.p.set([x, y, z], i * 3);
+        o.c.set([r, g, b], i * 3);
+      }
+      /* city light: lampu jalan dan jembatan */
+      const jalan = points(9000, 3.2);
+      for (let i = 0; i < 9000; i++) {
+        const t0 = rnd(0.45, 1),
+          w = Math.random() < 0.22;
+        put1(
+          jalan,
+          i,
+          -960 + 34 * Math.floor(rnd(0, 57)) + 17 + rnd(-3, 3),
+          2,
+          rnd(-900, 98),
+          t0 * (w ? 0.75 : 1),
+          t0 * (w ? 0.85 : 0.6),
+          t0 * (w ? 1 : 0.22),
+        );
+      }
+      const jbt = points(520, 4.5);
+      for (let i = 0; i < 520; i++) {
+        if (i < 200) put1(jbt, i, -460 + i * 4.6, 13, 112, 1, 0.72, 0.36);
+        else {
+          const k = (i - 200) / 320,
+            x = -460 + k * 920,
+            u = ((x + 460) % 306.7) / 306.7;
+          put1(jbt, i, x, 16 + 34 * Math.pow(2 * u - 1, 2), 112, 0.55, 0.75, 1);
+        }
+      }
+      function points(n, size) {
+        const g = new THREE.BufferGeometry(),
+          p = new Float32Array(n * 3),
+          c = new Float32Array(n * 3);
+        g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        const o = new THREE.Points(
+          g,
+          new THREE.PointsMaterial({
+            size: size * Math.min(devicePixelRatio, 1.5),
+            map: dot,
+            vertexColors: true,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            depthWrite: false,
+            sizeAttenuation: false,
+          }),
+        );
+        o.frustumCulled = false;
+        scene.add(o);
+        return { g, p, c, n };
+      }
+      const put = (o, i, x, y, z, r, g, b) => {
+        const p = o.p,
+          c = o.c,
+          k = i * 3;
+        p[k] = x;
+        p[k + 1] = y;
+        p[k + 2] = z;
+        c[k] = r;
+        c[k + 1] = g;
+        c[k + 2] = b;
+      };
+      const dirty = (o) => {
+        o.g.attributes.position.needsUpdate =
+          o.g.attributes.color.needsUpdate = true;
+      };
+      const stars = points(5500, 2.4);
+      for (let i = 0; i < 5500; i++) {
+        const b = Math.pow(Math.random(), 2.4) * 0.85 + 0.15,
+          x = rnd(-1800, 1800),
+          y =
+            i < 2200
+              ? 620 + x * 0.22 + rnd(-90, 90) * rnd(0, 1.6)
+              : rnd(90, 1800);
+        put(stars, i, x, y, -1500, b, b, b);
+      }
+      const terang = points(90, 7.5);
+      for (let i = 0; i < 90; i++) {
+        const w = Math.random() < 0.5;
+        put(
+          terang,
+          i,
+          rnd(-1500, 1500),
+          rnd(200, 950),
+          -1490,
+          w ? 1 : 0.75,
+          0.86,
+          w ? 0.68 : 1,
+        );
+      }
+      const cars = points(500, 4),
+        car = [...Array(500)].map((_, i) => ({
+          a: i < 130,
+          l: -960 + 34 * Math.floor(rnd(0, 57)) + 17,
+          z: -900 + 34 * Math.floor(rnd(0, 29)) + 17,
+          o: rnd(0, 2000),
+          v: rnd(20, 60) * (i % 2 ? 1 : -1),
+        }));
+
+      /* kembang api */
+      const N = 2600,
+        TR = 16,
+        fw = points(N * TR, 4.5),
+        rocket = points(90, 6),
+        txt = points(2600, 4);
+      const pal = [
+        [1, 0.82, 0.35],
+        [1, 0.3, 0.62],
+        [0.66, 0.42, 1],
+        [1, 0.96, 0.9],
+      ];
+      const sp = [...Array(N)].map((_, i) => {
+        const u = rnd(-1, 1),
+          a = rnd(0, 6.283),
+          q = Math.sqrt(1 - u * u);
+        const layer = i < 1500 ? 0 : i < 2200 ? 1 : 3,
+          a2d = rnd(0, 6.283);
+        let x,
+          y,
+          z = rnd(-6, 6);
+        if (layer === 0) {
+          const r =
+            198 * (0.5 + 0.5 * Math.abs(Math.cos(a2d * 3))) * rnd(0.93, 1.03);
+          x = Math.cos(a2d) * r;
+          y = Math.sin(a2d) * r;
+        } else if (layer === 1) {
+          const s = 5.7 * rnd(0.96, 1.04);
+          x = 16 * Math.pow(Math.sin(a2d), 3) * s;
+          y =
+            (13 * Math.cos(a2d) -
+              5 * Math.cos(2 * a2d) -
+              2 * Math.cos(3 * a2d) -
+              Math.cos(4 * a2d)) *
+            s;
+        } else {
+          const v = 160 * rnd(0.8, 1.1);
+          x = q * Math.cos(a) * v;
+          y = u * v;
+          z = q * Math.sin(a) * v;
+        }
+        return {
+          d: [x, y, z],
+          c: layer === 0 ? pal[0] : layer === 1 ? [1, 0.14, 0.28] : pal[0],
+          life:
+            layer === 3
+              ? rnd(6, 8.5)
+              : layer === 1
+                ? rnd(4.8, 5.6)
+                : rnd(4.4, 5.4),
+          willow: layer === 3,
+        };
+      });
+
+      /* shader ASCII */
+      const gl = " .·:-=+*oxX%#@",
+        at = document.createElement("canvas");
+      at.width = gl.length * 32;
+      at.height = 48;
+      const a2 = at.getContext("2d");
+      a2.fillStyle = "#fff";
+      a2.font = "bold 40px monospace";
+      a2.textAlign = "center";
+      a2.textBaseline = "middle";
+      [...gl].forEach((ch, i) => a2.fillText(ch, i * 32 + 16, 24));
+      /* bulan berkawah dengan halo */
+      {
+        const k = document.createElement("canvas");
+        k.width = k.height = 256;
+        const c = k.getContext("2d");
+        c.beginPath();
+        c.arc(128, 128, 124, 0, 6.283);
+        c.clip();
+        const gm = c.createRadialGradient(100, 96, 10, 128, 128, 130);
+        gm.addColorStop(0, "#fffaf0");
+        gm.addColorStop(1, "#d9cdb8");
+        c.fillStyle = gm;
+        c.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 90; i++) {
+          c.fillStyle = "rgba(120,110,105," + rnd(0.04, 0.17) + ")";
+          c.beginPath();
+          c.arc(
+            rnd(20, 236),
+            rnd(20, 236),
+            Math.pow(Math.random(), 3) * 34 + 2,
+            0,
+            6.283,
+          );
+          c.fill();
+        }
+        [
+          [dot, 190, 0.22, 0xffc9b0],
+          [new THREE.CanvasTexture(k), 52, 1, 0xffffff],
+        ].forEach(([map, s, o, color]) => {
+          const b = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map,
+              color,
+              opacity: o,
+              transparent: true,
+              depthWrite: false,
+            }),
+          );
+          b.position.set(-285, 480, -700);
+          b.scale.setScalar(s);
+          scene.add(b);
+        });
+      }
+      const kilat = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: dot,
+          color: 0xffe2b0,
+          opacity: 0,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      kilat.position.set(0, 205, -5);
+      scene.add(kilat);
+      const rt = new THREE.WebGLRenderTarget(2, 2);
+      const jatuh = points(70, 4.5),
+        sb = [...Array(5500)].map((_, i) => [
+          stars.c[i * 3],
+          rnd(0, 6.3),
+          rnd(0.6, 2.5),
+        ]);
+      /* lampion kertas */
+      const lk = document.createElement("canvas");
+      lk.width = 64;
+      lk.height = 96;
+      {
+        const c = lk.getContext("2d"),
+          gl2 = c.createLinearGradient(0, 0, 0, 96);
+        gl2.addColorStop(0, "#b8451c");
+        gl2.addColorStop(0.55, "#ff9a3c");
+        gl2.addColorStop(0.88, "#ffe9a8");
+        gl2.addColorStop(1, "#c9581f");
+        c.fillStyle = gl2;
+        c.beginPath();
+        c.moveTo(12, 18);
+        c.quadraticCurveTo(32, -4, 52, 18);
+        c.lineTo(46, 92);
+        c.lineTo(18, 92);
+        c.closePath();
+        c.fill();
+      }
+      const lm = new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(lk),
+        transparent: true,
+        depthWrite: false,
+      });
+      const halo = new THREE.SpriteMaterial({
+        map: dot,
+        color: 0xff8a2a,
+        opacity: 0.28,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const ld = [...Array(90)].map((_, i) => {
+        const s = new THREE.Sprite(lm),
+          z = rnd(-420, 90),
+          k = rnd(5, 9);
+        s.scale.set(k, k * 1.5, 1);
+        s.visible = false;
+        const h0 = new THREE.Sprite(halo);
+        h0.scale.set(3.4, 2.4, 1);
+        s.add(h0);
+        scene.add(s);
+        return [
+          s,
+          rnd(-430, 430),
+          z,
+          i < 8 ? rnd(0, 6) : rnd(9, 30),
+          rnd(5, 11),
+        ];
+      });
+      const smoke = [...Array(26)].map(() => {
+        const s = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: dot,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+            color: 0x8a7f95,
+          }),
+        );
+        s.userData = [rnd(-75, 75), rnd(-60, 60), rnd(45, 100)];
+        scene.add(s);
+        return s;
+      });
+      const post = new THREE.ShaderMaterial({
+        uniforms: {
+          t: { value: rt.texture },
+          a: { value: new THREE.CanvasTexture(at) },
+          g: { value: new THREE.Vector2() },
+          on: { value: 0 },
+          px: { value: new THREE.Vector2() },
+          wl: { value: 0.2 },
+          tm: { value: 0 },
+        },
+        vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+        fragmentShader: `
+uniform sampler2D t,a;uniform vec2 g,px;uniform float on,wl,tm;varying vec2 v;
+vec3 shot(vec2 u){vec3 c=texture2D(t,u).rgb,b=vec3(0.);
+ for(int i=0;i<18;i++){float q=float(i)*2.39996,r=2.+float(i)*1.6;b+=max(texture2D(t,u+vec2(cos(q),sin(q))*px*r).rgb-.22,0.)*(1.-float(i)/20.);}
+ return c+b*.15;}
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
+vec3 view(vec2 u){
+ if(u.y>=wl)return shot(u);
+ float d=wl-u.y,p=1./(d+.06);
+ vec2 q=vec2((u.x-.5)*p*9.,p*7.);
+ float a=ns(q+vec2(tm*.25,-tm*.9)),b=ns(q*vec2(2.3,3.1)-vec2(tm*.6,tm*.4));
+ float w=a+b*.5-.75;
+ vec2 r=vec2(u.x+w*(.006+d*.07),wl+d+w*(.008+d*.11));
+ vec3 c=vec3(0.);float sum=0.;
+ for(int i=0;i<9;i++){float k=(float(i)-3.)/6.,g=1.-abs(k)*.9;
+  c+=texture2D(t,vec2(r.x,max(wl+.002,r.y+k*(.012+d*.28)))).rgb*g;sum+=g;}
+ c/=sum;
+ float shine=smoothstep(.62,.95,b)*dot(c,vec3(.8));
+ return c*vec3(.72,.8,.92)*(1.-d*.8)+c*shine*1.6+vec3(.005,.012,.028)*(.7+a*.6)+vec3(.012)*smoothstep(.006,0.,d);}
+void main(){
+ if(on<.5){vec3 c=view(v);
+  float n=fract(sin(dot(v*913.+fract(tm),vec2(12.9898,78.233)))*43758.5453);
+  gl_FragColor=vec4(c*(1.-.35*dot(v-.5,v-.5))+(n-.5)*.025,1.);return;}
+ vec2 cell=floor(v*g),f=fract(v*g);
+ vec2 u=(cell+.5)/g;vec3 c=texture2D(t,u.y<wl?vec2(u.x,2.*wl-u.y):u).rgb*(u.y<wl?.5:1.);
+ float l=max(c.r,max(c.g,c.b));
+ float k=floor(clamp(pow(l,.6),0.,.999)*${gl.length}.);
+ float m=texture2D(a,vec2((k+f.x)/${gl.length}.,f.y)).a;
+ vec3 col=c/max(l,.001)*min(1.,l*1.5+.2);
+ gl_FragColor=vec4(col*m+c*.3,1.);}`,
+      });
+      const qs = new THREE.Scene();
+      qs.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+
+      function resize() {
+        const w = innerWidth,
+          h = innerHeight,
+          pr = Math.min(devicePixelRatio, 1.5);
+        R.setPixelRatio(pr);
+        R.setSize(w, h);
+        rt.setSize((w * pr) | 0, (h * pr) | 0);
+        const cw = Math.max(4, Math.min(7, w / 130));
+        post.uniforms.g.value.set(
+          Math.floor(w / cw),
+          Math.floor(h / (cw * 1.5)),
+        );
+        post.uniforms.px.value.set(1 / w, 1 / h);
+        cam.aspect = w / h;
+        cam.updateProjectionMatrix();
+        cam.userData.z = Math.max(400, 150 / (0.577 * cam.aspect));
+      }
+      addEventListener("resize", resize);
+      resize();
+
+      let AC,
+        start = performance.now() / 1000 + 5.5,
+        boomed = false;
+      function sound(dur, freq, vol) {
+        if (!AC) return;
+        const n = AC.sampleRate * dur,
+          b = AC.createBuffer(1, n, AC.sampleRate),
+          x = b.getChannelData(0);
+        for (let i = 0; i < n; i++)
+          x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+        const s = AC.createBufferSource(),
+          f = AC.createBiquadFilter(),
+          g = AC.createGain();
+        s.buffer = b;
+        f.type = "lowpass";
+        f.frequency.value = freq;
+        g.gain.value = vol;
+        s.connect(f);
+        f.connect(g);
+        g.connect(AC.destination);
+        g.connect(rv);
+        s.start();
+      }
+      const msg = document.getElementById("msg");
+      const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
+      async function ketik(s, v = 55) {
+        for (const ch of s) {
+          msg.textContent += ch;
+          await tunggu(v + Math.random() * 70);
+        }
+      }
+      async function hapus(n) {
+        while (n--) {
+          msg.textContent = msg.textContent.slice(0, -1);
+          await tunggu(45);
+        }
+      }
+      (async () => {
+        await ketik(
+          "// buat Lala (ketuk layarnya yaaa)\nconst langit = kotaKita.malamIni();\nlangit.nyalakan(bunga, cinta);\n",
+          35,
+        );
+        await tunggu(9000);
+        await ketik("// aku syg km", 90);
+        await tunggu(900);
+        await hapus(7);
+        await ketik(" sayang kamu, La.", 110);
+        await tunggu(700);
+        await ketik("\n// Happy New Year, Lalaaaaaaaaa!", 80);
+      })();
+      let rv,
+        next = 0,
+        step = 0;
+      const wake = () => {
+        try {
+          if (!AC) {
+            AC = new AudioContext();
+            rv = AC.createConvolver();
+            const n = AC.sampleRate * 3,
+              b = AC.createBuffer(2, n, AC.sampleRate);
+            for (let c = 0; c < 2; c++) {
+              const x = b.getChannelData(c);
+              for (let i = 0; i < n; i++)
+                x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * 0.3;
+            }
+            rv.buffer = b;
+            rv.connect(AC.destination);
+          }
+          AC.resume();
+        } catch (e) {}
+      };
+      wake();
+      addEventListener("pointerdown", wake);
+      /* piano lembut, komposisi sendiri */
+      function nada(m, w, v, len) {
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0, w);
+        g.gain.linearRampToValueAtTime(v, w + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, w + len);
+        g.connect(AC.destination);
+        g.connect(rv);
+        [1, 2, 3].forEach((h, i) => {
+          const o = AC.createOscillator(),
+            a = AC.createGain();
+          o.frequency.value = 440 * Math.pow(2, (m - 69) / 12) * h;
+          a.gain.value = [1, 0.22, 0.07][i];
+          o.connect(a);
+          a.connect(g);
+          o.start(w);
+          o.stop(w + len);
+        });
+      }
+      const akor = [
+          [48, 55, 64, 67, 71],
+          [45, 52, 60, 64, 67],
+          [41, 48, 57, 60, 64],
+          [43, 50, 59, 62, 69],
+        ],
+        lagu = [
+          [76, 79],
+          [72, 76],
+          [69, 76],
+          [74, 71],
+        ];
+      setInterval(() => {
+        if (!AC || AC.state !== "running") return;
+        if (next < AC.currentTime) next = AC.currentTime + 0.1;
+        while (next < AC.currentTime + 0.5) {
+          const b = (step >> 3) % 4,
+            k = step % 8;
+          nada(akor[b][[0, 1, 2, 3, 4, 3, 2, 1][k]], next, 0.06, 2.5);
+          if (k % 4 === 0) nada(lagu[b][k / 4], next, 0.085, 3.5);
+          next += 0.4;
+          step++;
+        }
+      }, 150);
+
+      const BY = 205,
+        UP = 3;
+      function frame(ms) {
+        const now = ms / 1000,
+          t = start < 0 ? -1 : now - start,
+          e = t - UP;
+        car.forEach((c, i) => {
+          const s = ((((c.o + now * c.v) % 2000) + 2000) % 2000) - 1000,
+            f = c.v > 0;
+          put(
+            cars,
+            i,
+            c.a ? (f ? 6 : -6) : s,
+            2,
+            c.a ? s * 0.6 - 300 : c.z,
+            1,
+            f ? 0.8 : 0.2,
+            f ? 0.5 : 0.15,
+          );
+        });
+        dirty(cars);
+        for (let i = 0; i < 90; i++) {
+          const q = t - i * 0.014;
+          if (t > 0 && t < UP && q > 0) {
+            const k = q / UP,
+              f = 1 - i / 90;
+            put(
+              rocket,
+              i,
+              Math.sin(q * 9) * 2 + rnd(-1, 1) * i * 0.04,
+              BY * (1 - (1 - k) * (1 - k)),
+              0,
+              f,
+              0.75 * f,
+              0.35 * f,
+            );
+          } else put(rocket, i, 0, -999, 0, 0, 0, 0);
+        }
+        dirty(rocket);
+        for (let i = 0; i < N; i++) {
+          const s = sp[i];
+          for (let j = 0; j < TR; j++) {
+            const q =
+                e -
+                j * (s.willow ? 0.075 : 0.028) -
+                (s.c[2] === 0.28 ? 1.3 : 0),
+              n = i * TR + j;
+            if (e < 0 || q < 0 || q > s.life) {
+              put(fw, n, 0, -999, 0, 0, 0, 0);
+              continue;
+            }
+            const D = s.willow ? 1.1 : 1.7,
+              k = (1 - Math.exp(-D * q)) / D,
+              fade =
+                Math.pow(1 - q / s.life, 0.9) *
+                Math.pow(1 - j / TR, 1.6) *
+                (q > s.life * 0.65 && Math.random() < 0.4
+                  ? j
+                    ? 0
+                    : 1.8
+                  : 0.9),
+              hot = Math.max(0, 1 - q * 2.2);
+            const ub =
+                s.c === pal[0] && !s.willow
+                  ? Math.min(1, Math.max(0, (q - 1.3) * 1.2))
+                  : 0,
+              t2 = s.c[2] === 0.28 ? 1.35 : s.willow ? 1 : 0.8;
+            put(
+              fw,
+              n,
+              s.d[0] * k,
+              BY + s.d[1] * k - (s.willow ? 3.2 : 5) * q * q,
+              s.d[2] * k,
+              (s.c[0] + hot) * fade * t2,
+              (s.c[1] + hot - ub * 0.4) * fade * t2,
+              (s.c[2] + hot + ub * 0.3) * fade * t2,
+            );
+          }
+        }
+        dirty(fw);
+        smoke.forEach((s) => {
+          const [x, y, z] = s.userData,
+            a = Math.max(0, e);
+          s.position.set(x + a * 5, BY + y - a * 2, -15);
+          s.scale.setScalar(z + a * 7);
+          s.material.opacity =
+            e > 0 ? Math.min(0.11, e * 0.1) * Math.max(0, 1 - e / 12) : 0;
+        });
+        post.uniforms.tm.value = now % 100;
+
+        ld.forEach(([s, x, z, d, v], i) => {
+          const a = t - d;
+          s.visible = a > 0;
+          s.position.set(
+            x + Math.sin(now * 0.35 + i) * 9 + a * 1.5,
+            6 + a * v,
+            z,
+          );
+          s.material.rotation = Math.sin(now * 0.2) * 0.04;
+        });
+        halo.opacity =
+          0.25 + 0.04 * Math.sin(now * 9) + 0.02 * Math.sin(now * 23);
+        sb.forEach(([b, f, v], i) => {
+          const c = b * (0.75 + 0.35 * Math.sin(now * v + f));
+          stars.c.set([c, c, c * 1.1], i * 3);
+        });
+        dirty(stars);
+        {
+          const P = 2.3,
+            n = Math.floor(now / P),
+            q = (now % P) / 1.1,
+            h = (v) => {
+              const s = Math.sin(n * v) * 43758.5;
+              return s - Math.floor(s);
+            },
+            arah = n % 2 ? 1 : -1,
+            lebar = 520 * cam.aspect;
+          const x0 = (h(12.9) - 0.5) * lebar - arah * 120,
+            y0 = 420 + h(78.2) * 190;
+          for (let i = 0; i < 70; i++) {
+            const k = q - i * 0.006,
+              f =
+                k > 0 && k < 1 && q < 1
+                  ? Math.pow(1 - i / 70, 2) *
+                    Math.sin(Math.PI * Math.min(1, q)) *
+                    1.4
+                  : 0;
+            put(
+              jatuh,
+              i,
+              x0 + arah * k * 430,
+              y0 - k * 215,
+              -700,
+              f * 0.85,
+              f * 0.92,
+              f,
+            );
+          }
+          dirty(jatuh);
+        }
+        kilat.material.opacity = e > 0 ? Math.max(0, 1 - e * 2.5) : 0;
+        kilat.scale.setScalar(60 + Math.max(0, e) * 500);
+        if (e >= 0 && !boomed) {
+          boomed = true;
+          setTimeout(() => sound(3.5, 500, 1), 500);
+          setTimeout(() => sound(2.5, 700, 0.7), 1300);
+          for (let k = 0; k < 70; k++)
+            setTimeout(
+              () => sound(0.05, 7000, rnd(0.04, 0.16)),
+              rnd(1800, 4200),
+            );
+        }
+        const fl = e > 0 ? Math.exp(-e * 0.6) : 0;
+        U.flash.value.setRGB(fl, fl * 0.5, fl * 0.65);
+
+        const sh = e > 0 && e < 0.6 ? (0.6 - e) * 6 : 0;
+        cam.position.set(
+          Math.sin(now * 0.08) * 14 + rnd(-sh, sh),
+          60 + rnd(-sh, sh),
+          cam.userData.z * (1.06 - 0.06 * Math.min(1, Math.max(0, t / 14))),
+        );
+        cam.lookAt(0, 110, 0);
+        cam.updateMatrixWorld();
+        post.uniforms.wl.value =
+          new THREE.Vector3(0, 0, 110).project(cam).y * 0.5 + 0.5;
+        R.setRenderTarget(rt);
+        R.render(scene, cam);
+        R.setRenderTarget(null);
+        R.render(qs, cam);
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
